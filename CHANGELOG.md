@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow `MAJOR.MINOR.PATCH`.
 
+## Windows 1.0.0 - 2026-12-01
+
+### Added
+- RetroHub TV for Windows 1.0.0: a new `desktop` module that shares the data, discovery, metadata and translation code
+  with the Android app. See [docs/WINDOWS.md](docs/WINDOWS.md).
+
 ## 1.3 - 2026-11-28
 
 ### Added

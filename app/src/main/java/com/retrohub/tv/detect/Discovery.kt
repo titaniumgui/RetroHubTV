@@ -137,6 +137,7 @@ object Discovery {
         return when {
             file.endsWith("_libretro_android.so") -> file.removeSuffix("_libretro_android.so")
             file.endsWith("_libretro.so") -> file.removeSuffix("_libretro.so")
+            file.endsWith("_libretro.dll") -> file.removeSuffix("_libretro.dll")
             file.endsWith(".so") -> file.removeSuffix(".so")
             else -> null
         }?.takeIf { it.isNotEmpty() }

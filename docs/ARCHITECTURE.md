@@ -21,6 +21,7 @@ app/src/main/java/com/retrohub/tv/
 └── ui/                 ViewModel, navigation, theme, components and screens
 app/src/test/           JVM unit tests for the pure logic
 tools/brand.py          Regenerates the logo, launcher icons and TV banner
+desktop/                Windows app; shares platform-neutral files (see WINDOWS.md)
 docs/                   Project documentation
 ```
 

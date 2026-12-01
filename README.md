@@ -11,6 +11,8 @@ RetroHub TV is a **front-end**: it organises your game library and starts games 
 
 ![RetroHub TV home screen](docs/screenshots/home.png)
 
+**Also on Windows:** a fullscreen, controller-friendly version for PCs. See the [Windows guide](docs/WINDOWS.md).
+
 ## Screenshots
 
 | Game library | Game details |
