@@ -75,5 +75,5 @@ changes must be made in both.
 ## Tested
 
 On one Windows 11 PC with RetroArch and the PCSX ReARMed core: discovery of about 2,500 games, game info and artwork
-for PlayStation, launching, auto-save, returning with Esc, Arabic, keyboard navigation, and the MSI installer.
-**Not yet tested:** a physical controller, other cores, and Windows 10.
+for PlayStation, launching, auto-save, returning with Esc, Arabic, keyboard navigation, a physical controller, and the MSI
+installer. **Not yet tested:** other cores and Windows 10.

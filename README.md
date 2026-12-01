@@ -2,16 +2,20 @@
 
 **English** | [العربية](README.ar.md)
 
-A lightweight, console-style game launcher for Android TV, designed for devices with 1–2 GB of RAM.
+A lightweight, console-style game launcher for **Android TV** and **Windows**. The Android TV app is designed for
+devices with 1–2 GB of RAM.
 
 RetroHub TV is a **front-end**: it organises your game library and starts games in your existing
 [RetroArch](https://www.retroarch.com/) installation. It contains no emulator, cores, games or BIOS files.
 
-**Current version:** 1.3 · **License:** [GPL-3.0](LICENSE) · **Requires:** Android 5.0+ and RetroArch
+| Platform | Version | Requires | Download |
+|---|---|---|---|
+| Android TV | 1.3 | Android 5.0+ and RetroArch | [APK](https://github.com/titaniumgui/RetroHubTV/releases/tag/v1.3) |
+| Windows | 1.0.0 | Windows 10 or 11 (64-bit) and RetroArch | [Installer](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0) |
+
+**License:** [GPL-3.0](LICENSE)
 
 ![RetroHub TV home screen](docs/screenshots/home.png)
-
-**Also on Windows:** a fullscreen, controller-friendly version for PCs. See the [Windows guide](docs/WINDOWS.md).
 
 ## Screenshots
 
@@ -27,6 +31,8 @@ RetroHub TV is a **front-end**: it organises your game library and starts games 
 
 ## Features
 
+Both versions share these, except where noted.
+
 - **Top-shelf home screen:** the focused game's artwork fills the screen, with shelves for recent games, favourites and systems
 - **Automatic setup:** detects RetroArch, its core folder and its config
 - **Find my games:** imports RetroArch's playlists, scans storage, and lets you review the result before adding anything
@@ -37,9 +43,19 @@ RetroHub TV is a **front-end**: it organises your game library and starts games 
 - **Return to RetroHub** from a game with a controller shortcut (hold Start by default)
 - **English and Arabic:** choose a language on first launch or in Settings; Arabic uses a full right-to-left layout
 - **Search**, system filters and full D-pad navigation
-- **Low-memory design:** lazy lists, bounded image caches, no background services, and a Lite mode
+- **Windows:** fullscreen, with controller (XInput), keyboard and mouse support
+- **Low-memory design (Android TV):** lazy lists, bounded image caches, no background services, and a Lite mode
 
-## Quick start
+## Quick start: Windows
+
+1. Install RetroArch and the cores you want (**Online Updater → Core Downloader**).
+2. Download and run [`RetroHub-Windows-1.0.0.msi`](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0). It is not code-signed, so SmartScreen may
+   warn about it.
+3. Choose your language, then press **Find my games automatically**.
+
+Controls, folders and saves are covered in the [Windows guide](docs/WINDOWS.md).
+
+## Quick start: Android TV
 
 1. Install RetroArch and open it once. Install the cores you want from its Online Updater.
 2. Install RetroHub TV (build it as shown below, or use an APK from this repo's Releases page if one is available):
@@ -70,6 +86,8 @@ cd RetroHubTV
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease      # app/build/outputs/apk/release/app-release.apk
 ./gradlew testDebugUnitTest lintDebug
+./gradlew :desktop:run         # Windows app, from source
+./gradlew :desktop:packageMsi  # Windows installer
 ```
 
 On Windows, use `gradlew.bat`. Gradle 8.14 can't run on JDK 25, so `gradle/gradle-daemon-jvm.properties`
@@ -82,6 +100,7 @@ requests JDK 21. Android Studio picks one automatically; in a terminal, set `JAV
 
 | Guide | Contents |
 |---|---|
+| [Windows guide](docs/WINDOWS.md) | Installing, controls, finding games, saves on Windows |
 | [Setup guide](docs/SETUP.md) | Installation, permissions, adding games, profiles, saves |
 | [RetroArch integration](docs/RETROARCH.md) | Launch contract, Play edition storage, cores, launch config |
 | [Architecture](docs/ARCHITECTURE.md) | Code layout, data model, key flows, low-memory design |
@@ -95,6 +114,9 @@ requests JDK 21. Android Studio picks one automatically; in a terminal, set `JAV
 |---|---|---|---|
 | TCL Smart TV (32-bit OS, 2.4 GB RAM) | 14 | 1.22.2 Google Play, `com.retroarch.aarch64` | PS1 launch, resume and exit confirmed |
 | Android TV emulator (x86, 2 GB RAM) | 11 | 1.22.2 `com.retroarch.ra32` | NES launch, saves, metadata and discovery confirmed |
+
+The Windows version was tested on one Windows 11 PC: installer, discovery, PlayStation games, saves, controller and
+keyboard. Windows 10 and other cores have not been tested.
 
 Android 5–10, large libraries, the system folder picker and most emulated systems have not been tested yet.
 Memory limits are design targets rather than measurements across real hardware. Reports are welcome.
