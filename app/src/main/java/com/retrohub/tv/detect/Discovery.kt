@@ -73,17 +73,22 @@ object Playlists {
 }
 
 object Discovery {
-    private val AMBIGUOUS = setOf("zip", "7z", "bin", "cue", "chd", "m3u", "iso", "cso", "pbp", "img", "ccd")
+    private val AMBIGUOUS = setOf("zip", "7z", "bin", "cue", "chd", "m3u", "iso", "cso", "pbp", "img", "ccd", "gz", "zso", "mdf", "nrg")
 
     private val systems: List<SystemPreset> = SystemPresets.all.filter { it.metadataDb.isNotEmpty() }
 
-    /** Extensions that belong to exactly one system, e.g. "sfc" -> Super Nintendo. */
+    /**
+     * Extensions that identify a system on their own, e.g. "sfc" -> Super Nintendo. Among the common systems
+     * it is any extension only one of them uses; the rest must be listed explicitly, because many of their
+     * file types ("exe", "img", "rom") are also ordinary files.
+     */
     private val uniqueExtension: Map<String, SystemPreset> = run {
         val owners = HashMap<String, MutableList<SystemPreset>>()
-        systems.forEach { p ->
+        SystemPresets.common.filter { it.metadataDb.isNotEmpty() }.forEach { p ->
             StoragePaths.parseExtensions(p.extensions).forEach { owners.getOrPut(it) { ArrayList() }.add(p) }
         }
-        owners.filter { (ext, list) -> list.size == 1 && ext !in AMBIGUOUS }.mapValues { it.value.first() }
+        val common = owners.filter { (ext, list) -> list.size == 1 && ext !in AMBIGUOUS }.mapValues { it.value.first() }
+        common + systems.flatMap { p -> p.standalone.filter { it !in owners }.map { it to p } }
     }
 
     fun presetForDb(db: String): SystemPreset? = systems.firstOrNull { it.metadataDb.equals(db, ignoreCase = true) }
@@ -120,15 +125,15 @@ object Discovery {
     }
 
     /**
-     * Which system a file belongs to, or null if unsure. A unique extension decides on its own;
-     * shared ones (zip, cue, chd, …) need a matching folder name and must be valid for that system.
+     * Which system a file belongs to, or null if unsure. A folder named after a system that can open the file
+     * decides first (a .d64 in "PET" is a PET disk); otherwise only an extension that identifies one system does.
+     * Shared extensions (zip, cue, chd, …) therefore always need a matching folder.
      */
     fun classify(path: String): SystemPreset? {
         val ext = StoragePaths.extensionOf(path.substringAfterLast('/'))
         if (ext.isEmpty()) return null
-        uniqueExtension[ext]?.let { return it }
-        val hinted = presetFromFolders(path) ?: return null
-        return hinted.takeIf { ext in StoragePaths.parseExtensions(it.extensions) }
+        val hinted = presetFromFolders(path)
+        return hinted?.takeIf { ext in StoragePaths.parseExtensions(it.extensions) } ?: uniqueExtension[ext]
     }
 
     /** "/data/user/0/com.retroarch.aarch64/cores/snes9x_libretro_android.so" -> "snes9x". */
@@ -189,6 +194,16 @@ object Discovery {
             alreadyAdded = folder.trimEnd('/') in existingFolders,
         )
     }
+
+    /**
+     * The proposals that can be added without asking: known systems with games that aren't in the library yet.
+     * [handled] holds systems added or removed before, so one the player removed does not come back.
+     */
+    fun autoAddable(proposals: List<Proposal>, existingDbs: Set<String>, handled: Set<String>): List<Proposal> =
+        proposals.filter {
+            !it.alreadyAdded && it.gameCount > 0 && presetForDb(it.metadataDb) != null &&
+                it.metadataDb !in existingDbs && it.metadataDb !in handled
+        }
 
     /** RetroArch's playlists win (they know the core); a storage scan fills in the rest. */
     fun merge(fromPlaylists: List<Proposal>, fromScan: List<Proposal>): List<Proposal> {

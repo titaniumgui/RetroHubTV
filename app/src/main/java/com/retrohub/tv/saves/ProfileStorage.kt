@@ -23,13 +23,20 @@ object ProfileStorage {
      * folder and points RetroArch's saves/states there; without, it only adds the exit-to-RetroHub
      * settings on top of the user's own config. Needs shared-storage write access.
      */
-    fun writeConfig(settings: AppSettings, profileId: Long, autoLoad: Boolean): Result<String> = runCatching {
+    fun writeConfig(
+        settings: AppSettings,
+        profileId: Long,
+        autoLoad: Boolean,
+        netplay: Netplay? = null,
+        nickname: String = "",
+    ): Result<String> = runCatching {
+        fun finish(text: String) = if (netplay == null) text else Netplay.adjustConfig(text, netplay, nickname)
         val include = settings.configFile.ifBlank { null }
         if (!settings.profileSaves) {
             val dir = root(settings)
             if (!dir.isDirectory && !dir.mkdirs()) error("Cannot create ${dir.path}")
             val cfg = File(dir, "launch.cfg")
-            cfg.writeText(ProfileConfig.build(null, null, autoLoad, include, settings.exitCombo))
+            cfg.writeText(finish(ProfileConfig.build(null, null, autoLoad, include, settings.exitCombo)))
             return@runCatching cfg.absolutePath
         }
         val dir = profileDir(settings, profileId)
@@ -37,7 +44,7 @@ object ProfileStorage {
         val states = statesDir(settings, profileId)
         listOf(dir, saves, states).forEach { if (!it.isDirectory && !it.mkdirs()) error("Cannot create ${it.path}") }
         val cfg = File(dir, "retroarch.cfg")
-        cfg.writeText(ProfileConfig.build(saves.absolutePath, states.absolutePath, autoLoad, include, settings.exitCombo))
+        cfg.writeText(finish(ProfileConfig.build(saves.absolutePath, states.absolutePath, autoLoad, include, settings.exitCombo)))
         cfg.absolutePath
     }
 }

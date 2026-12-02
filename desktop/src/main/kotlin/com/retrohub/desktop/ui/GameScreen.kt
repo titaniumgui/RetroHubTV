@@ -41,6 +41,7 @@ import com.retrohub.tv.data.GameStatsEntity
 import com.retrohub.tv.data.GameTile
 import com.retrohub.tv.data.SystemEntity
 import com.retrohub.tv.i18n.tr
+import com.retrohub.tv.saves.Netplay
 import com.retrohub.tv.i18n.trCount
 import com.retrohub.tv.saves.SaveStateInfo
 import com.retrohub.tv.ui.Screen
@@ -89,6 +90,9 @@ private fun GameDetails(model: AppModel, g: GameEntity) {
     var editCore by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var technical by remember { mutableStateOf(false) }
+    var online by remember { mutableStateOf(false) }
+    var onlineStart by remember { mutableStateOf<Netplay?>(null) }
+    var joinAddress by remember { mutableStateOf(false) }
 
     val memory = rememberFocus(model, "game-${g.id}", "play")
     val s = system ?: return
@@ -125,6 +129,7 @@ private fun GameDetails(model: AppModel, g: GameEntity) {
                     RhButton(if (auto != null) tr("Resume") else tr("Play"), { model.play(g.id) }, Modifier.remembered(memory, "play"), icon = Icons.Filled.PlayArrow, primary = true)
                     if (auto != null) RhButton(tr("Start fresh"), { model.play(g.id, fresh = true) }, Modifier.remembered(memory, "fresh"), icon = Icons.Filled.Refresh)
                     RhButton(if (favorite) tr("Favourite") else tr("Add to favourites"), { model.setFavorite(g.id, !favorite) }, Modifier.remembered(memory, "fav"), icon = if (favorite) Icons.Filled.Star else null)
+                    RhButton(tr("Play online"), { online = true }, Modifier.remembered(memory, "online"))
                     RhButton("", { menu = true }, Modifier.remembered(memory, "more"), icon = Icons.Filled.MoreVert)
                 }
                 Spacer(Modifier.height(10.dp))
@@ -147,6 +152,40 @@ private fun GameDetails(model: AppModel, g: GameEntity) {
         ChoiceDialog(tr("Options"), options.map { it.first }, onDismiss = { menu = false }) { i ->
             menu = false
             options[i].second()
+        }
+    }
+    if (online) {
+        val options = listOf(tr("Host: anyone can join"), tr("Host: only people with my address"), tr("Join with an address"), tr("Join from the public list"))
+        ChoiceDialog(tr("Play online"), options, onDismiss = { online = false }) { i ->
+            online = false
+            when (i) {
+                0 -> onlineStart = Netplay.Host(public = true)
+                1 -> onlineStart = Netplay.Host(public = false)
+                2 -> joinAddress = true
+                else -> onlineStart = Netplay.Browse
+            }
+        }
+    }
+    onlineStart?.let { choice ->
+        val (title, text) = when {
+            choice is Netplay.Host && choice.public -> tr("Host: anyone can join") to tr("Your profile name and this game will appear in RetroArch's public lobby, where strangers can see and join. Your friend needs the same game file and core.")
+            choice is Netplay.Host -> tr("Host: only people with my address") to tr("Works on your home network or a VPN. Over the internet without a VPN, open port 55435 on your router. Your friend joins with your IP address.")
+            else -> tr("Join from the public list") to tr("The game will start. Press F1, go to the Main Menu, then Netplay → Refresh Netplay Host List, and pick your friend's session.")
+        }
+        ConfirmDialog(title = title, text = text, confirm = tr("Start"), onDismiss = { onlineStart = null }) {
+            onlineStart = null
+            model.play(g.id, fresh = true, netplay = choice)
+        }
+    }
+    if (joinAddress) {
+        TextDialog(tr("Host's address"), settings.netplayAddress, tr("An IP address or name, with :port if it is not 55435"), onDismiss = { joinAddress = false }) { typed ->
+            val address = Netplay.parseAddress(typed)
+            if (address == null) model.toast(tr("That doesn't look like an address."))
+            else {
+                joinAddress = false
+                model.updateSettings { it.copy(netplayAddress = typed.trim()) }
+                model.play(g.id, fresh = true, netplay = Netplay.Join(address))
+            }
         }
     }
     if (editCore) {

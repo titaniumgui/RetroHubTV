@@ -36,10 +36,12 @@ Both versions share these, except where noted.
 - **Top-shelf home screen:** the focused game's artwork fills the screen, with shelves for recent games, favourites and systems
 - **Automatic setup:** detects RetroArch, its core folder and its config
 - **Find my games:** imports RetroArch's playlists, scans storage, and lets you review the result before adding anything
+- **Over 120 systems:** name a folder after a console or computer and its games are recognised
 - **Automatic core selection:** uses the core RetroArch already uses for a system, or a recommended one
 - **Covers and game details** from libretro's open databases, with no account
 - **Profiles:** each player has separate favourites, history, saves and save states
 - **Resume / Start fresh:** progress auto-saves when you leave a game
+- **Play online:** start or join a RetroArch netplay session from a game's page (on Android TV, the last step is in RetroArch's menu)
 - **Return to RetroHub** from a game with a controller shortcut (hold Start by default)
 - **English and Arabic:** choose a language on first launch or in Settings; Arabic uses a full right-to-left layout
 - **Search**, system filters and full D-pad navigation

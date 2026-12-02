@@ -22,6 +22,12 @@ data class DesktopSettings(
     /** RetroHub itself runs fullscreen (F11 toggles). */
     val fullscreen: Boolean = true,
     val fullscreenGames: Boolean = true,
+    /** Last address joined for online play. */
+    val netplayAddress: String = "",
+    /** Add newly found systems when RetroHub starts. */
+    val autoAddSystems: Boolean = true,
+    /** Systems (database names) added or removed before; they are never added automatically again. */
+    val knownSystems: Set<String> = emptySet(),
 )
 
 /** Settings kept in a small properties file next to the library. */
@@ -47,6 +53,9 @@ class SettingsStore(private val file: File) {
             language = p.getProperty("lang", ""),
             fullscreen = bool("fullscreen", d.fullscreen),
             fullscreenGames = bool("fullscreenGames", d.fullscreenGames),
+            netplayAddress = p.getProperty("netplayAddress", ""),
+            autoAddSystems = bool("autoAdd", d.autoAddSystems),
+            knownSystems = p.getProperty("knownSystems", "").split('|').filter { it.isNotBlank() }.toSet(),
         )
     }
 
@@ -65,6 +74,9 @@ class SettingsStore(private val file: File) {
         p["lang"] = s.language
         p["fullscreen"] = s.fullscreen.toString()
         p["fullscreenGames"] = s.fullscreenGames.toString()
+        p["netplayAddress"] = s.netplayAddress
+        p["autoAdd"] = s.autoAddSystems.toString()
+        p["knownSystems"] = s.knownSystems.joinToString("|")
         runCatching {
             file.parentFile?.mkdirs()
             file.writer(Charsets.UTF_8).use { p.store(it, "RetroHub TV") }

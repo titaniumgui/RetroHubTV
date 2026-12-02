@@ -41,7 +41,7 @@ import com.retrohub.tv.ui.Screen
 import java.awt.Desktop
 import java.util.Locale
 
-const val APP_VERSION = "1.0.0"
+const val APP_VERSION = "1.0.1"
 
 private val Aurora = Modifier.background(
     Brush.linearGradient(
@@ -80,6 +80,7 @@ fun SettingsScreen(model: AppModel) {
                 RhButton(tr("Manage profiles"), { model.navigate(Screen.Profiles(manage = true)) })
             }
             ToggleRow(tr("Ask who's playing at start"), s.askProfileOnStart, { model.updateSettings { it.copy(askProfileOnStart = !it.askProfileOnStart) } }, hint = tr("Shown when there is more than one profile"))
+            ToggleRow(tr("Add new systems automatically"), s.autoAddSystems, { model.updateSettings { it.copy(autoAddSystems = !it.autoAddSystems) } }, hint = tr("Checks for new game folders when RetroHub starts. Systems you remove stay removed."))
             ToggleRow(tr("Separate saves per profile + Resume"), s.profileSaves, { model.updateSettings { it.copy(profileSaves = !it.profileSaves) } }, hint = tr("Each profile gets its own save and state folders, and games resume where you left them. Turn this off to keep using RetroArch's own saves."))
 
             SectionTitle("RetroArch", Modifier.padding(top = 16.dp))

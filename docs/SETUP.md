@@ -111,3 +111,14 @@ Android/media/<retroarch-package>/RetroArch/system
 
 **Settings → Performance → Lite mode** cycles Auto, On and Off. Auto enables it on low-RAM devices. It reduces image
 caches and removes focus zoom, crossfades and backdrop artwork. Restart RetroHub to apply a change.
+
+## Playing online
+
+**Play online** on a game page prepares RetroArch's netplay settings and starts the game. Android's RetroArch
+can't be told to host or connect by another app, so finish in its menu (**Main Menu → Netplay**):
+
+- **Host:** choose **Host → Start Netplay Host**. Over the open internet without the public relay, forward port 55435.
+- **Join with an address:** choose **Connect to Netplay Host**; the address you typed is already filled in.
+- **Join from the public list:** choose **Refresh Netplay Host List** and pick a session.
+
+Both players need the same game file and core. Online games don't replace your auto-save.

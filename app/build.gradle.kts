@@ -16,8 +16,8 @@ android {
         // Many 1–2 GB Android TV boxes still ship Android 7–9; 21 keeps them all.
         minSdk = 21
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3"
+        versionCode = 7
+        versionName = "1.4"
     }
 
     buildTypes {

@@ -43,6 +43,7 @@ import com.retrohub.tv.data.CoreCatalog
 import com.retrohub.tv.data.GameEntity
 import com.retrohub.tv.data.GameStatsEntity
 import com.retrohub.tv.launch.LaunchPlanner
+import com.retrohub.tv.saves.Netplay
 import com.retrohub.tv.saves.ProfileConfig
 import com.retrohub.tv.saves.SaveStateInfo
 import com.retrohub.tv.ui.MainViewModel
@@ -93,8 +94,11 @@ fun GameDetailScreen(vm: MainViewModel, gameId: Long) {
     var editCore by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var technical by remember { mutableStateOf(false) }
+    var online by remember { mutableStateOf(false) }
+    var onlineStart by remember { mutableStateOf<Netplay?>(null) }
+    var joinAddress by remember { mutableStateOf(false) }
 
-    val focus = rememberFocusRestore(vm, "game", "play", setOf("play", "fresh", "fav", "more"))
+    val focus = rememberFocusRestore(vm, "game", "play", setOf("play", "fresh", "fav", "online", "more"))
     val favorite = stats?.favorite == true
 
     Box(Modifier.fillMaxSize()) {
@@ -121,6 +125,7 @@ fun GameDetailScreen(vm: MainViewModel, gameId: Long) {
                         RhButton(tr("Start fresh"), { vm.play(g.id, fresh = true) }, focus.modifier("fresh"), icon = Icons.Filled.Refresh)
                     }
                     RhButton(if (favorite) tr("Favourite") else tr("Add to favourites"), { vm.setFavorite(g.id, !favorite) }, focus.modifier("fav"), icon = if (favorite) Icons.Filled.Star else null)
+                    RhButton(tr("Play online"), { online = true }, focus.modifier("online"))
                     RhButton("", { menu = true }, focus.modifier("more"), icon = Icons.Filled.MoreVert)
                 }
                 Spacer(Modifier.height(12.dp))
@@ -160,6 +165,51 @@ fun GameDetailScreen(vm: MainViewModel, gameId: Long) {
             menu = false
             options[i].second()
         }
+    }
+    if (online) {
+        val options = listOf(tr("Host: anyone can join"), tr("Host: only people with my address"), tr("Join with an address"), tr("Join from the public list"))
+        ChoiceDialog(tr("Play online"), options, onDismiss = { online = false }) { i ->
+            online = false
+            when (i) {
+                0 -> onlineStart = Netplay.Host(public = true)
+                1 -> onlineStart = Netplay.Host(public = false)
+                2 -> joinAddress = true
+                else -> onlineStart = Netplay.Browse
+            }
+        }
+    }
+    onlineStart?.let { choice ->
+        val (title, text) = when (choice) {
+            is Netplay.Host ->
+                if (choice.public) tr("Host: anyone can join") to tr("Your profile name and this game will appear in RetroArch's public lobby, where strangers can see and join. Your friend needs the same game file and core.") else tr("Host: only people with my address") to tr("Works on your home network or a VPN. Over the internet without a VPN, open port 55435 on your router. Your friend joins with your IP address.")
+            is Netplay.Join -> tr("Join with an address") to tr("The game will start. Open RetroArch's menu, go to the Main Menu, then Netplay → Connect to Netplay Host. The address is already filled in.")
+            Netplay.Browse -> tr("Join from the public list") to tr("The game will start. Open RetroArch's menu, go to the Main Menu, then Netplay → Refresh Netplay Host List, and pick your friend's session.")
+        }
+        ConfirmDialog(
+            title = title,
+            // RetroArch on Android can't be told to start hosting, so the player does that step.
+            text = if (choice is Netplay.Host) text + "\n\n" + tr("When the game starts, open RetroArch's menu, go to the Main Menu, then Netplay → Host → Start Netplay Host.") else text,
+            confirm = tr("Start"),
+            onDismiss = { onlineStart = null },
+            onConfirm = { onlineStart = null; vm.play(g.id, fresh = true, netplay = choice) },
+        )
+    }
+    if (joinAddress) {
+        EditTextDialog(
+            title = tr("Host's address"),
+            initial = settings.netplayAddress,
+            hint = tr("An IP address or name, with :port if it is not 55435"),
+            onDismiss = { joinAddress = false },
+            onConfirm = { typed ->
+                val address = Netplay.parseAddress(typed)
+                if (address == null) vm.toast(tr("That doesn't look like an address."))
+                else {
+                    joinAddress = false
+                    vm.updateSettings { it.copy(netplayAddress = typed.trim()) }
+                    onlineStart = Netplay.Join(address)
+                }
+            },
+        )
     }
     if (editCore) {
         EditTextDialog(

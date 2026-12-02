@@ -1,5 +1,7 @@
 package com.retrohub.tv
 
+import com.retrohub.tv.data.ExtraSystems
+import com.retrohub.tv.data.SystemPresets
 import com.retrohub.tv.data.CoreCatalog
 import com.retrohub.tv.detect.Discovery
 import com.retrohub.tv.storage.StoragePaths
@@ -113,6 +115,58 @@ class DetectionTest {
         assertEquals("Nintendo - Game Boy", Discovery.classify("$root/GameBoy/Tetris.zip")?.metadataDb) // "gameboy" kept whole
         assertTrue("ps1" in Discovery.folderKeys("PS1Games"))
         assertTrue("genesis" in Discovery.folderKeys("SegaGenesis"))
+    }
+
+    @Test fun recognisesPlayStation2() {
+        assertEquals("Sony - PlayStation 2", Discovery.classify("$root/system/PS2/Game (Japan).bin")?.metadataDb)
+        assertEquals("Sony - PlayStation 2", Discovery.classify("$root/ROMs/PlayStation 2/Game.iso")?.metadataDb)
+        assertEquals("Sony - PlayStation", Discovery.classify("$root/ROMs/PS1/Game.bin")?.metadataDb)
+        // Extensions that ordinary files also use never decide on their own.
+        assertNull(Discovery.classify("$root/Download/backup.gz"))
+        assertNull(Discovery.classify("$root/Download/database.mdf"))
+        assertEquals("play", CoreCatalog.choose("Sony - PlayStation 2", null))
+    }
+
+    @Test fun coversTheWholeCatalogWithoutClashes() {
+        val systems = SystemPresets.all.filter { it.metadataDb.isNotEmpty() }
+        assertTrue(systems.size > 100)
+        // Every system can be reached by a folder name, has a core, and shares neither with another.
+        systems.forEach { assertTrue(it.name, CoreCatalog.recommended(it.metadataDb) != null && it.folderHints.isNotEmpty()) }
+        fun repeats(values: List<String>) = values.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
+        assertEquals(emptySet<String>(), repeats(systems.map { it.name }))
+        assertEquals(emptySet<String>(), repeats(systems.map { it.metadataDb }))
+        assertEquals(emptySet<String>(), repeats(systems.flatMap { it.folderHints.distinct() }))
+        assertEquals(emptySet<String>(), repeats(ExtraSystems.presets.flatMap { it.standalone }))
+        // A folder named like the system finds it.
+        ExtraSystems.presets.forEach { p ->
+            val ext = p.extensions.substringBefore(',')
+            if (p.standalone.isEmpty()) assertEquals(p.name, Discovery.classify("$root/ROMs/${p.folderHints.first()}/Game.$ext")?.name)
+        }
+    }
+
+    @Test fun otherSystemsDoNotClaimOrdinaryFiles() {
+        listOf("setup.exe", "photo.png", "disk.img", "app.jar", "firmware.rom", "notes.dat", "page.p", "tool.app")
+            .forEach { assertNull(it, Discovery.classify("$root/Download/$it")) }
+        // The common systems keep their own extensions.
+        assertEquals("Nintendo - Super Nintendo Entertainment System", Discovery.classify("$root/x/a.sfc")?.metadataDb)
+        assertEquals("Nintendo - Nintendo Entertainment System", Discovery.classify("$root/x/a.fds")?.metadataDb)
+        assertEquals("Commodore - 64", Discovery.classify("$root/x/a.d64")?.metadataDb)
+    }
+
+    @Test fun addsOnlyNewSystemsAutomatically() {
+        fun found(db: String, folder: String, existing: Set<String> = emptySet()) =
+            Discovery.propose("scan", Discovery.presetForDb(db), db, listOf("$root/$folder/a.bin"), null, root, false, existing)
+        val ps2 = found("Sony - PlayStation 2", "PS2")
+        val atari = found("Atari - 2600", "Atari2600")
+        val removed = found("Sony - PlayStation", "PS1")
+        val unknown = found("My - Playlist", "Mixed")
+        val sameFolder = found("Atari - 7800", "A7800", setOf("$root/A7800"))
+        val added = Discovery.autoAddable(
+            listOf(ps2, atari, removed, unknown, sameFolder),
+            existingDbs = setOf("Atari - 2600"),
+            handled = setOf("Sony - PlayStation"),
+        )
+        assertEquals(listOf(ps2), added)
     }
 
     @Test fun discGamesAreListedOnce() {

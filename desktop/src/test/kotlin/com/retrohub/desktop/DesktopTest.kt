@@ -13,6 +13,23 @@ import org.junit.Test
 import java.io.File
 
 class DesktopTest {
+    @Test fun netplayAddressesAreChecked() {
+        val parse = com.retrohub.tv.saves.Netplay.Companion::parseAddress
+        assertTrue(parse("192.168.1.5") == "192.168.1.5")
+        assertTrue(parse(" my-pc.local:6000 ") == "my-pc.local|6000")
+        assertTrue(parse("fe80::1:2") == "fe80::1:2")
+        // Nothing that RetroArch could read as another option.
+        assertTrue(parse("--menu") == null && parse("a b") == null && parse("") == null)
+    }
+
+    @Test fun netplayDoesNotReplaceTheAutoSave() {
+        val netplay = com.retrohub.tv.saves.Netplay.Host(public = false)
+        val text = com.retrohub.tv.saves.Netplay.adjustConfig(Launcher.appendConfigText(null, null, autoLoad = false, exitCombo = 7), netplay)
+        assertTrue(text.contains("savestate_auto_save = \"false\""))
+        assertTrue(!text.contains("savestate_auto_save = \"true\""))
+        assertTrue(text.contains("netplay_public_announce = \"false\""))
+    }
+
 
     @Test fun launchSettingsAreNeverSavedIntoTheUsersConfig() {
         val text = Launcher.appendConfigText(File("saves"), File("states"), autoLoad = false, exitCombo = 7)

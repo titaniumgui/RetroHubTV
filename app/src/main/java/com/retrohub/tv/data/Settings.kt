@@ -38,6 +38,12 @@ data class AppSettings(
     val exitCombo: Int = 7,
     /** App language code ("en", "ar"). Blank until chosen on first launch. */
     val language: String = "",
+    /** Add newly found systems when RetroHub starts. */
+    val autoAddSystems: Boolean = true,
+    /** Systems (database names) added or removed before; they are never added automatically again. */
+    val knownSystems: Set<String> = emptySet(),
+    /** Last address joined for online play. */
+    val netplayAddress: String = "",
 ) {
     companion object {
         const val DEFAULT_PACKAGE = "com.retroarch.ra32"
@@ -71,6 +77,9 @@ class SettingsStore(context: Context) {
             metadataSnaps = prefs.getBoolean("metaSnaps", d.metadataSnaps),
             exitCombo = prefs.getInt("exitCombo", d.exitCombo),
             language = prefs.getString("lang", null) ?: "",
+            autoAddSystems = prefs.getBoolean("autoAdd", d.autoAddSystems),
+            knownSystems = prefs.getStringSet("knownSystems", null)?.toSet().orEmpty(),
+            netplayAddress = prefs.getString("netplayAddress", null) ?: "",
         )
     }
 
@@ -93,6 +102,9 @@ class SettingsStore(context: Context) {
             .putBoolean("metaSnaps", s.metadataSnaps)
             .putInt("exitCombo", s.exitCombo)
             .putString("lang", s.language)
+            .putBoolean("autoAdd", s.autoAddSystems)
+            .putStringSet("knownSystems", s.knownSystems)
+            .putString("netplayAddress", s.netplayAddress)
             .apply()
         state.value = read()
     }

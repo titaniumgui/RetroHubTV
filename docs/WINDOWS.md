@@ -42,6 +42,21 @@ RetroHub reads RetroArch's playlists and searches:
 Each system uses one folder. If one console's games are in two places, the larger set is added; add a second system
 under **Settings → Manage systems** for the other.
 
+## Playing online
+
+**Play online** on a game page uses RetroArch's netplay.
+
+| Choice | What it does |
+|---|---|
+| Host: anyone can join | Lists the session in RetroArch's public lobby, with your profile name, through its relay server |
+| Host: only people with my address | Home network or VPN. Over the open internet, forward port 55435 to your PC |
+| Join with an address | Connects to the host's IP address or name (add `:port` if it isn't 55435) |
+| Join from the public list | Starts the game; press F1, then Main Menu → Netplay → Refresh Netplay Host List |
+
+Both players need the same game file and core. 8-bit and 16-bit systems work best; many 3D systems don't support
+netplay. Online games start from the beginning and don't replace your auto-save. A netplay password set in RetroArch
+applies when you host.
+
 ## Saves and your RetroArch settings
 
 RetroHub starts RetroArch with your own `retroarch.cfg` plus a small per-launch file that sets the save folders,

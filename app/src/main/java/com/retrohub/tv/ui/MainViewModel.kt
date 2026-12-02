@@ -19,7 +19,9 @@ import com.retrohub.tv.data.ProfileEntity
 import com.retrohub.tv.data.SystemEntity
 import com.retrohub.tv.data.SystemWithCount
 import com.retrohub.tv.launch.LaunchPlanner
+import com.retrohub.tv.saves.Netplay
 import com.retrohub.tv.launch.RetroArchInfo
+import com.retrohub.tv.detect.Discovery
 import com.retrohub.tv.detect.Proposal
 import com.retrohub.tv.detect.SafPaths
 import com.retrohub.tv.data.CoreCatalog
@@ -127,10 +129,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val busy: StateFlow<String?> = _busy.asStateFlow()
     private var workJob: Job? = null
 
-    fun scan(systemId: Long?) {
+    fun scan(systemId: Long?) = scanSystems(systemId?.let { listOf(it) })
+
+    /** Scans the systems in [ids], or all of them when null. */
+    private fun scanSystems(ids: List<Long>?) {
         if (workJob?.isActive == true) { toast(tr("Already working — please wait")); return }
         workJob = viewModelScope.launch {
-            val targets = if (systemId == null) db.systems().all() else listOfNotNull(db.systems().byId(systemId))
+            val targets = if (ids == null) db.systems().all() else ids.mapNotNull { db.systems().byId(it) }
             if (targets.isEmpty()) { toast(tr("Add a system first")); return@launch }
             val summary = StringBuilder()
             for (s in targets) {
@@ -197,7 +202,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** [fresh] = ignore the auto-save for this launch ("Start fresh"). */
-    fun play(gameId: Long, fresh: Boolean = false) = viewModelScope.launch {
+    fun play(gameId: Long, fresh: Boolean = false, netplay: Netplay? = null) = viewModelScope.launch {
         val game = db.games().byId(gameId) ?: return@launch
         val system = db.systems().byId(game.systemId) ?: return@launch
         // RetroArch reinstalled as another build (e.g. 32-bit → 64-bit)? Pick it up before launching.
@@ -206,11 +211,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val p = s.currentProfileId
         // Always write a launch config: it carries the exit-to-RetroHub settings (and per-profile saves).
         val config = withContext(Dispatchers.IO) {
-            ProfileStorage.writeConfig(s, p, autoLoad = !fresh).getOrElse { e ->
+            val nickname = currentProfile.value?.name.orEmpty()
+            ProfileStorage.writeConfig(s, p, autoLoad = !fresh, netplay, nickname).getOrElse { e ->
+                // Online play lives entirely in that config, so don't start a game that would be offline.
+                if (netplay != null) {
+                    toast(tr("Couldn't prepare online play ({0}).", e.message))
+                    return@withContext null
+                }
                 toast(tr("Couldn't prepare RetroArch's settings ({0}). Starting with RetroArch's own config.", e.message))
                 s.configFile
             }
-        }
+        } ?: return@launch
         // RetroArch's Google Play edition has no storage permission: it can only open files through
         // folders it has been given, so the game must be passed in RetroArch's saf:// form.
         val launchGame = withContext(Dispatchers.IO) {
@@ -302,6 +313,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteSystem(system: SystemEntity) = viewModelScope.launch {
         db.systems().delete(system)
+        rememberSystems(listOf(system.metadataDb))
         goHome()
         toast(tr("Deleted {0}", system.name))
     }
@@ -377,6 +389,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startDiscovery() {
         if (discoveryJob?.isActive == true) return
+        autoAddJob?.cancel()
         discoveryJob = viewModelScope.launch {
             _discovery.value = DiscoveryState(running = true, progress = "Starting…")
             val s = settings.value
@@ -392,13 +405,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun cancelDiscovery() { discoveryJob?.cancel(); _discovery.value = null }
+    private var autoAddJob: Job? = null
 
-    /** Adds the chosen systems, then scans them (and downloads game info when enabled). */
-    fun addProposals(chosen: List<Proposal>) = viewModelScope.launch {
-        if (chosen.isEmpty()) { toast(tr("Nothing selected")); return@launch }
+    private suspend fun insertSystems(chosen: List<Proposal>): List<Long> {
         val order = db.systems().all().size
-        chosen.forEachIndexed { i, p ->
+        val ids = chosen.mapIndexed { i, p ->
             db.systems().insert(
                 SystemEntity(
                     name = p.name,
@@ -410,6 +421,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         }
+        rememberSystems(chosen.map { it.metadataDb })
+        return ids
+    }
+
+    private fun rememberSystems(dbs: List<String>) {
+        val named = dbs.filter { it.isNotBlank() }
+        if (named.isNotEmpty()) store.update { it.copy(knownSystems = it.knownSystems + named) }
+    }
+
+    /** Looks for new systems in the background and adds them, unless turned off in Settings. */
+    private fun addNewSystems() {
+        if (!settings.value.autoAddSystems || settings.value.language.isBlank() || autoAddJob?.isActive == true) return
+        if (!StorageAccess.hasBroadFileAccess(app)) return
+        autoAddJob = viewModelScope.launch {
+            // A failed search must never stop the app from starting; "Find my games" reports problems.
+            val found = runCatching { settings.value.let { s -> app.discovery.run(s.retroArchPackage, s.configFile, db.systems().all()) {} } }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .getOrNull() ?: return@launch
+            val existing = db.systems().all().map { it.metadataDb }.toSet()
+            val fresh = Discovery.autoAddable(found.proposals, existing, settings.value.knownSystems)
+            if (fresh.isEmpty()) return@launch
+            val ids = insertSystems(fresh)
+            workJob?.join()
+            toast(tr("New games found. Added: {0}", fresh.joinToString(", ") { it.name }))
+            scanSystems(ids)
+        }
+    }
+
+    fun cancelDiscovery() { discoveryJob?.cancel(); _discovery.value = null }
+
+    /** Adds the chosen systems, then scans them (and downloads game info when enabled). */
+    fun addProposals(chosen: List<Proposal>) = viewModelScope.launch {
+        if (chosen.isEmpty()) { toast(tr("Nothing selected")); return@launch }
+        insertSystems(chosen)
         _discovery.value = null
         goHome()
         toast(trCount(chosen.size, "Added {0} system. Scanning…", "Added {0} systems. Scanning…"))
@@ -424,6 +469,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         I18n.apply(lang)
         store.update { it.copy(language = lang.code) }
         back()
+        if (firstRun) addNewSystems()
         if (firstRun) viewModelScope.launch {
             if (settings.value.askProfileOnStart && db.profiles().all().size > 1) navigate(Screen.Profiles())
         }
@@ -434,6 +480,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (settings.value.language.isBlank()) navigate(Screen.Language(firstRun = true))
         autoDetectRetroArch()
         viewModelScope.launch { autoAssignCores() }
+        addNewSystems()
         viewModelScope.launch {
             val all = db.profiles().all()
             val s = settings.value

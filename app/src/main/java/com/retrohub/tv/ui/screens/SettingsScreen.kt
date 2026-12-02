@@ -125,6 +125,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 RhButton(tr("Manage profiles"), { vm.navigate(Screen.Profiles(manage = true)) })
             }
             ToggleRow(tr("Ask who's playing at start"), s.askProfileOnStart, { vm.updateSettings { it.copy(askProfileOnStart = !it.askProfileOnStart) } }, hint = tr("Shown when there is more than one profile"))
+            ToggleRow(tr("Add new systems automatically"), s.autoAddSystems, { vm.updateSettings { it.copy(autoAddSystems = !it.autoAddSystems) } }, hint = tr("Checks for new game folders when RetroHub starts. Systems you remove stay removed."))
             ToggleRow(
                 tr("Separate saves per profile + Resume"),
                 s.profileSaves,

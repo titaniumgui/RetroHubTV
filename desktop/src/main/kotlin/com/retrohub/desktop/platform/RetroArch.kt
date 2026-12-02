@@ -3,6 +3,7 @@ package com.retrohub.desktop.platform
 import com.retrohub.desktop.data.DesktopSettings
 import com.retrohub.tv.data.CoreCatalog
 import com.retrohub.tv.i18n.tr
+import com.retrohub.tv.saves.Netplay
 import com.retrohub.tv.saves.ProfileConfig
 import java.io.File
 
@@ -130,6 +131,8 @@ object Launcher {
         systemCoreName: String,
         appendConfig: File,
         fullscreen: Boolean,
+        netplay: Netplay? = null,
+        nickname: String = "",
     ): Plan {
         if (install == null) return Plan.Blocked(tr("RetroArch wasn't found. Choose its folder in Settings."))
         val rom = romPath?.takeIf { it.isNotBlank() }?.let { File(it) }
@@ -153,6 +156,13 @@ object Launcher {
             add("--appendconfig"); add(appendConfig.absolutePath)
             add("--verbose"); add("--log-file"); add(AppPaths.retroArchLog.absolutePath)
             if (fullscreen) add("--fullscreen")
+            when (netplay) {
+                is Netplay.Host -> add("--host")
+                is Netplay.Join -> { add("--connect"); add(netplay.address) }
+                Netplay.Browse, null -> Unit
+            }
+            val nick = nickname.filter { it.isLetterOrDigit() || it in " _-." }.trim().trimStart('-')
+            if (netplay != null && nick.isNotEmpty()) { add("--nick"); add(nick) }
             add(rom.absolutePath)
         }
         return Plan.Ready(command, core)
@@ -175,12 +185,13 @@ object Launcher {
                 }
             }
 
-    fun writeAppendConfig(settings: DesktopSettings, autoLoad: Boolean): File {
+    fun writeAppendConfig(settings: DesktopSettings, autoLoad: Boolean, netplay: Netplay? = null): File {
         val perProfile = settings.profileSaves
         val dir = AppPaths.profileDir(settings.currentProfileId).apply { mkdirs() }
         val saves = if (perProfile) AppPaths.savesDir(settings.currentProfileId).apply { mkdirs() } else null
         val states = if (perProfile) AppPaths.statesDir(settings.currentProfileId).apply { mkdirs() } else null
-        return File(dir, "launch.cfg").apply { writeText(appendConfigText(saves, states, autoLoad, settings.exitCombo)) }
+        val text = appendConfigText(saves, states, autoLoad && netplay == null, settings.exitCombo)
+        return File(dir, "launch.cfg").apply { writeText(if (netplay == null) text else Netplay.adjustConfig(text, netplay)) }
     }
 
     /** One line telling the player how to get back from a game. */

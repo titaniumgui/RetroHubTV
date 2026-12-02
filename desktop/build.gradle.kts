@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val windowsVersion = "1.0.0"
+val windowsVersion = "1.0.1"
 
 // Platform-neutral code is compiled straight from the Android app, so a fix there reaches both.
 val androidSources = "../app/src/main/java"
@@ -16,12 +16,14 @@ val sharedFiles = listOf(
     "com/retrohub/tv/data/Entities.kt",
     "com/retrohub/tv/data/Daos.kt",
     "com/retrohub/tv/data/CoreCatalog.kt",
+    "com/retrohub/tv/data/ExtraSystems.kt",
     "com/retrohub/tv/data/SystemPresets.kt",
     "com/retrohub/tv/detect/Discovery.kt",
     "com/retrohub/tv/i18n/**",
     "com/retrohub/tv/metadata/MetadataMatcher.kt",
     "com/retrohub/tv/metadata/RdbReader.kt",
     "com/retrohub/tv/saves/ProfileSaves.kt",
+    "com/retrohub/tv/saves/Netplay.kt",
     "com/retrohub/tv/storage/StoragePaths.kt",
     "com/retrohub/tv/ui/Navigation.kt",
 )

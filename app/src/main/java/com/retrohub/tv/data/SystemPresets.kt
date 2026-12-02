@@ -12,10 +12,13 @@ data class SystemPreset(
     val metadataDb: String = "",
     /** Folder names that identify this system during automatic discovery (lower case, no spaces). */
     val folderHints: List<String> = emptyList(),
+    /** Extensions that identify this system without a folder name (for [ExtraSystems]). */
+    val standalone: List<String> = emptyList(),
 )
 
 object SystemPresets {
-    val all = listOf(
+    /** The common systems, with their extensions worked out for discovery. */
+    val common = listOf(
         SystemPreset("Custom system", ""),
         SystemPreset("Nintendo Entertainment System", "nes,fds,unf,unif,zip,7z", "Nintendo - Nintendo Entertainment System", listOf("nes", "famicom", "fc", "entertainmentsystem")),
         SystemPreset("Super Nintendo", "sfc,smc,fig,swc,bs,zip,7z", "Nintendo - Super Nintendo Entertainment System", listOf("snes", "sfc", "superfamicom", "supernintendo", "superentertainmentsystem")),
@@ -31,6 +34,7 @@ object SystemPresets {
         SystemPreset("Sega Dreamcast", "gdi,cdi,chd,m3u", "Sega - Dreamcast", listOf("dreamcast", "dc")),
         SystemPreset("Game Gear", "gg,zip,7z", "Sega - Game Gear", listOf("gg", "gamegear")),
         SystemPreset("PlayStation", "cue,bin,chd,pbp,m3u,iso,img,ccd", "Sony - PlayStation", listOf("psx", "ps1", "playstation", "playstation1", "psone", "ps")),
+        SystemPreset("PlayStation 2", "iso,chd,cue,bin,cso,zso,gz,m3u,mdf,nrg", "Sony - PlayStation 2", listOf("ps2", "playstation2")),
         SystemPreset("PlayStation Portable", "iso,cso,pbp", "Sony - PlayStation Portable", listOf("psp")),
         SystemPreset("PC Engine / TurboGrafx-16", "pce,cue,bin,chd,zip,7z", "NEC - PC Engine - TurboGrafx 16", listOf("pce", "pcengine", "tg16", "turbografx", "turbografx16")),
         SystemPreset("Atari 2600", "a26,bin,zip,7z", "Atari - 2600", listOf("atari2600", "a2600", "2600", "atari", "vcs")),
@@ -41,6 +45,9 @@ object SystemPresets {
         SystemPreset("Arcade (FBNeo)", "zip,7z", "FBNeo - Arcade Games", listOf("fbneo", "fba", "arcade")),
         SystemPreset("Arcade (MAME 2003-Plus)", "zip,7z", "MAME 2003-Plus", listOf("mame", "mame2003", "mame2003plus")),
     )
+
+    /** Every system: the common ones first, then the rest alphabetically. */
+    val all = common + ExtraSystems.presets.sortedBy { it.name.lowercase() }
 
     /** Database names offered in the system editor. */
     val metadataDatabases: List<String> = all.map { it.metadataDb }.filter { it.isNotEmpty() }.distinct()

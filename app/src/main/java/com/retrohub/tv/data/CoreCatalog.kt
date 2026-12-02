@@ -55,7 +55,13 @@ object CoreCatalog {
         CoreOption("swanstation", "Sony - PlayStation (SwanStation)"),
         CoreOption("mednafen_psx", "Sony - PlayStation (Beetle PSX)"),
     )
-    private val PSP = listOf(CoreOption("ppsspp", "Sony - PlayStation Portable (PPSSPP)"))
+    // Play! first: it is the one with Android builds. PCEE2 and LRPS2 are used when installed.
+    private val PS2 = listOf(
+        CoreOption("play", "Sony - PlayStation 2 (Play!)"),
+        CoreOption("pcee2", "Sony - PlayStation 2 (PCEE2)"),
+        CoreOption("pcsx2", "Sony - PlayStation 2 (LRPS2)"),
+    )
+    private val PSP =listOf(CoreOption("ppsspp", "Sony - PlayStation Portable (PPSSPP)"))
     private val PCE = listOf(
         CoreOption("mednafen_pce_fast", "NEC - PC Engine / CD (Beetle PCE FAST)"),
         CoreOption("mednafen_pce", "NEC - PC Engine / SuperGrafx / CD (Beetle PCE)"),
@@ -72,7 +78,7 @@ object CoreCatalog {
     private val FBNEO = listOf(CoreOption("fbneo", "Arcade (FinalBurn Neo)"))
     private val MAME2003P = listOf(CoreOption("mame2003_plus", "Arcade (MAME 2003-Plus)"))
 
-    private val byDb: Map<String, List<CoreOption>> = mapOf(
+    private val common: Map<String, List<CoreOption>> = mapOf(
         "Nintendo - Nintendo Entertainment System" to NES,
         "Nintendo - Super Nintendo Entertainment System" to SNES,
         "Nintendo - Nintendo 64" to N64,
@@ -87,6 +93,7 @@ object CoreCatalog {
         "Sega - Saturn" to SATURN,
         "Sega - Dreamcast" to DREAMCAST,
         "Sony - PlayStation" to PS1,
+        "Sony - PlayStation 2" to PS2,
         "Sony - PlayStation Portable" to PSP,
         "NEC - PC Engine - TurboGrafx 16" to PCE,
         "Atari - 2600" to A2600,
@@ -97,6 +104,8 @@ object CoreCatalog {
         "FBNeo - Arcade Games" to FBNEO,
         "MAME 2003-Plus" to MAME2003P,
     )
+
+    private val byDb = common + ExtraSystems.cores
 
     fun optionsFor(metadataDb: String): List<CoreOption> = byDb[metadataDb].orEmpty()
 

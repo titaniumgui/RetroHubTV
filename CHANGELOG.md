@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Versions follow `MAJOR.MINOR.PATCH`.
 
+## Unreleased
+
+### Added
+- Support for over 100 more systems on Android TV and Windows, including PlayStation 2, GameCube, Wii, 3DS, Amiga,
+  Commodore 64, MS-DOS and more arcade sets. Name a game folder after its system and discovery recognises it.
+  PS2 memory cards are managed by the core, so profiles may share them.
+- New systems are added automatically when RetroHub starts. Systems you remove stay removed, and the option can be
+  turned off in Settings.
+- **Play online** on each game page hosts or joins a game with RetroArch's netplay. On Android TV, you start or join
+  the session from RetroArch's menu, with the settings already filled in.
+
 ## Windows 1.0.0 - 2026-12-01
 
 ### Added

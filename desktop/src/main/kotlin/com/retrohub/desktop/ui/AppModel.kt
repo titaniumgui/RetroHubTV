@@ -18,10 +18,12 @@ import com.retrohub.tv.data.ProfileEntity
 import com.retrohub.tv.data.SystemEntity
 import com.retrohub.tv.data.SystemPresets
 import com.retrohub.tv.data.SystemWithCount
+import com.retrohub.tv.detect.Discovery
 import com.retrohub.tv.detect.Proposal
 import com.retrohub.tv.i18n.AppLanguage
 import com.retrohub.tv.i18n.I18n
 import com.retrohub.tv.i18n.tr
+import com.retrohub.tv.saves.Netplay
 import com.retrohub.tv.i18n.trCount
 import com.retrohub.tv.saves.SaveStateInfo
 import com.retrohub.tv.saves.SaveStates
@@ -125,10 +127,13 @@ class AppModel(
     val busy: StateFlow<String?> = _busy.asStateFlow()
     private var workJob: Job? = null
 
-    fun scan(systemId: Long?) {
+    fun scan(systemId: Long?) = scanSystems(systemId?.let { listOf(it) })
+
+    /** Scans the systems in [ids], or all of them when null. */
+    private fun scanSystems(ids: List<Long>?) {
         if (workJob?.isActive == true) { toast(tr("Already working — please wait")); return }
         workJob = scope.launch {
-            val targets = if (systemId == null) db.systems().all() else listOfNotNull(db.systems().byId(systemId))
+            val targets = if (ids == null) db.systems().all() else ids.mapNotNull { db.systems().byId(it) }
             if (targets.isEmpty()) { toast(tr("Add a system first")); return@launch }
             val summary = StringBuilder()
             for (s in targets) {
@@ -190,7 +195,7 @@ class AppModel(
     /** True while RetroArch runs: the window steps aside and ignores the controller. */
     val gameRunning: StateFlow<Boolean> = _gameRunning.asStateFlow()
 
-    private fun plan(game: GameEntity, system: SystemEntity, appendConfig: File): Launcher.Plan = Launcher.plan(
+    private fun plan(game: GameEntity, system: SystemEntity, appendConfig: File, netplay: Netplay? = null): Launcher.Plan = Launcher.plan(
         install = retroArch(),
         romPath = game.path,
         gameCore = game.coreOverride,
@@ -198,6 +203,8 @@ class AppModel(
         systemCoreName = system.coreName,
         appendConfig = appendConfig,
         fullscreen = settings.value.fullscreenGames,
+        netplay = netplay,
+        nickname = currentProfile.value?.name.orEmpty(),
     )
 
     /** For the technical details on the game page (nothing is written). */
@@ -205,7 +212,7 @@ class AppModel(
         plan(game, system, File(AppPaths.profileDir(settings.value.currentProfileId), "launch.cfg"))
 
     /** [fresh] = ignore the auto-save for this launch ("Start fresh"). */
-    fun play(gameId: Long, fresh: Boolean = false) {
+    fun play(gameId: Long, fresh: Boolean = false, netplay: Netplay? = null) {
         if (_gameRunning.value) return
         _gameRunning.value = true
         scope.launch {
@@ -215,8 +222,8 @@ class AppModel(
                 val system = db.systems().byId(game.systemId) ?: return@launch
                 if (retroArch() == null) detectRetroArch(quiet = true)
                 val s = settings.value
-                val config = withContext(Dispatchers.IO) { Launcher.writeAppendConfig(s, autoLoad = !fresh) }
-                when (val plan = plan(game, system, config)) {
+                val config = withContext(Dispatchers.IO) { Launcher.writeAppendConfig(s, autoLoad = !fresh, netplay = netplay) }
+                when (val plan = plan(game, system, config, netplay)) {
                     is Launcher.Plan.Blocked -> toast(plan.reason)
                     is Launcher.Plan.Ready -> {
                         val from = System.currentTimeMillis()
@@ -299,6 +306,7 @@ class AppModel(
 
     fun deleteSystem(system: SystemEntity) = scope.launch {
         db.systems().delete(system)
+        rememberSystems(listOf(system.metadataDb))
         goHome()
         toast(tr("Deleted {0}", system.name))
     }
@@ -363,6 +371,7 @@ class AppModel(
     }
 
     fun startDiscovery() {
+        autoAddJob?.cancel()
         discoveryJob?.cancel()
         discoveryJob = scope.launch {
             _discovery.value = DiscoveryState(running = true, progress = tr("Searching…"))
@@ -373,12 +382,11 @@ class AppModel(
         }
     }
 
-    fun cancelDiscovery() { discoveryJob?.cancel(); _discovery.value = null }
+    private var autoAddJob: Job? = null
 
-    fun addProposals(chosen: List<Proposal>) = scope.launch {
-        if (chosen.isEmpty()) { toast(tr("Nothing selected")); return@launch }
+    private suspend fun insertSystems(chosen: List<Proposal>): List<Long> {
         val order = db.systems().all().size
-        chosen.forEachIndexed { i, p ->
+        val ids = chosen.mapIndexed { i, p ->
             db.systems().insert(
                 SystemEntity(
                     name = p.name,
@@ -390,6 +398,38 @@ class AppModel(
                 )
             )
         }
+        rememberSystems(chosen.map { it.metadataDb })
+        return ids
+    }
+
+    private fun rememberSystems(dbs: List<String>) {
+        val named = dbs.filter { it.isNotBlank() }
+        if (named.isNotEmpty()) store.update { it.copy(knownSystems = it.knownSystems + named) }
+    }
+
+    /** Looks for new systems in the background and adds them, unless turned off in Settings. */
+    private fun addNewSystems() {
+        if (!settings.value.autoAddSystems || settings.value.language.isBlank() || autoAddJob?.isActive == true) return
+        autoAddJob = scope.launch {
+            // A failed search must never stop the app from starting; "Find my games" reports problems.
+            val found = runCatching { GameDiscovery.run(retroArch(), searchFolders(), db.systems().all()) {} }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .getOrNull() ?: return@launch
+            val existing = db.systems().all().map { it.metadataDb }.toSet()
+            val fresh = Discovery.autoAddable(found.proposals, existing, settings.value.knownSystems)
+            if (fresh.isEmpty()) return@launch
+            val ids = insertSystems(fresh)
+            workJob?.join()
+            toast(tr("New games found. Added: {0}", fresh.joinToString(", ") { it.name }))
+            scanSystems(ids)
+        }
+    }
+
+    fun cancelDiscovery() { discoveryJob?.cancel(); _discovery.value = null }
+
+    fun addProposals(chosen: List<Proposal>) = scope.launch {
+        if (chosen.isEmpty()) { toast(tr("Nothing selected")); return@launch }
+        insertSystems(chosen)
         _discovery.value = null
         goHome()
         toast(trCount(chosen.size, "Added {0} system. Scanning…", "Added {0} systems. Scanning…"))
@@ -402,6 +442,7 @@ class AppModel(
         I18n.apply(lang)
         store.update { it.copy(language = lang.code) }
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (firstRun) addNewSystems()
         if (firstRun) scope.launch {
             if (settings.value.askProfileOnStart && db.profiles().all().size > 1) navigate(Screen.Profiles())
         }
@@ -414,6 +455,7 @@ class AppModel(
         AppLanguage.fromCode(settings.value.language)?.let { I18n.apply(it) }
         if (settings.value.language.isBlank()) navigate(Screen.Language(firstRun = true))
         if (retroArch() == null) detectRetroArch(quiet = true)
+        addNewSystems()
         scope.launch {
             val all = db.profiles().all()
             val s = settings.value
