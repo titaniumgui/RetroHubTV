@@ -2,7 +2,7 @@
 
 All notable changes are listed here. Versions follow `MAJOR.MINOR.PATCH`.
 
-## Unreleased
+## 1.4 and Windows 1.0.1 - 2026-12-02
 
 ### Added
 - Support for over 100 more systems on Android TV and Windows, including PlayStation 2, GameCube, Wii, 3DS, Amiga,

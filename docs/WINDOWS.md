@@ -3,13 +3,13 @@
 A fullscreen, controller-friendly front-end for the RetroArch already installed on your PC. It contains no emulator,
 cores, games or BIOS files.
 
-**Version 1.0.0** · Windows 10 or 11 (64-bit) · English and Arabic
+**Version 1.0.1** · Windows 10 or 11 (64-bit) · English and Arabic
 
 ## Install
 
 1. Install [RetroArch](https://www.retroarch.com/) and the cores you want (**Online Updater → Core Downloader**).
-2. Download `RetroHub-Windows-1.0.0.msi` from the
-   [Windows 1.0.0 release](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0) and run it, or build
+2. Download `RetroHub-Windows-1.0.1.msi` from the
+   [Windows 1.0.1 release](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.1) and run it, or build
    it as shown below. The installer is not code-signed, so Windows
    SmartScreen may warn about it.
 3. Choose your language, then press **Find my games automatically**.

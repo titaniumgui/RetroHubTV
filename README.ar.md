@@ -12,8 +12,8 @@ RetroHub TV **واجهة أمامية** فقط: تنظّم مكتبة ألعاب
 
 | المنصة | الإصدار | المتطلبات | التنزيل |
 |---|---|---|---|
-| Android TV | 1.3 | Android 5.0 أو أحدث، وتطبيق RetroArch | [ملف APK](https://github.com/titaniumgui/RetroHubTV/releases/tag/v1.3) |
-| Windows | 1.0.0 | Windows 10 أو 11 (64 بت)، وبرنامج RetroArch | [المثبّت](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0) |
+| Android TV | 1.4 | Android 5.0 أو أحدث، وتطبيق RetroArch | [ملف APK](https://github.com/titaniumgui/RetroHubTV/releases/tag/v1.4) |
+| Windows | 1.0.1 | Windows 10 أو 11 (64 بت)، وبرنامج RetroArch | [المثبّت](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.1) |
 
 **الترخيص:** [GPL-3.0](LICENSE)
 
@@ -53,7 +53,7 @@ RetroHub TV **واجهة أمامية** فقط: تنظّم مكتبة ألعاب
 ## البدء السريع: Windows
 
 1. ثبّت RetroArch والنوى التي تريدها (**Online Updater ← Core Downloader**).
-2. نزّل [`RetroHub-Windows-1.0.0.msi`](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0) وشغّله. المثبّت غير موقَّع رقميًا، لذا قد يظهر تحذير من
+2. نزّل [`RetroHub-Windows-1.0.1.msi`](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.1) وشغّله. المثبّت غير موقَّع رقميًا، لذا قد يظهر تحذير من
    SmartScreen.
 3. اختر لغتك، ثم اضغط **ابحث عن ألعابي تلقائيًا**.
 

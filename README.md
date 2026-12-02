@@ -10,8 +10,8 @@ RetroHub TV is a **front-end**: it organises your game library and starts games 
 
 | Platform | Version | Requires | Download |
 |---|---|---|---|
-| Android TV | 1.3 | Android 5.0+ and RetroArch | [APK](https://github.com/titaniumgui/RetroHubTV/releases/tag/v1.3) |
-| Windows | 1.0.0 | Windows 10 or 11 (64-bit) and RetroArch | [Installer](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0) |
+| Android TV | 1.4 | Android 5.0+ and RetroArch | [APK](https://github.com/titaniumgui/RetroHubTV/releases/tag/v1.4) |
+| Windows | 1.0.1 | Windows 10 or 11 (64-bit) and RetroArch | [Installer](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.1) |
 
 **License:** [GPL-3.0](LICENSE)
 
@@ -51,7 +51,7 @@ Both versions share these, except where noted.
 ## Quick start: Windows
 
 1. Install RetroArch and the cores you want (**Online Updater → Core Downloader**).
-2. Download and run [`RetroHub-Windows-1.0.0.msi`](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.0). It is not code-signed, so SmartScreen may
+2. Download and run [`RetroHub-Windows-1.0.1.msi`](https://github.com/titaniumgui/RetroHubTV/releases/tag/windows-v1.0.1). It is not code-signed, so SmartScreen may
    warn about it.
 3. Choose your language, then press **Find my games automatically**.
 
